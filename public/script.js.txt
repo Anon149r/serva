@@ -1,0 +1,64 @@
+const targetEl = document.getElementById('target');
+const statusEl = document.getElementById('status');
+const latencyEl = document.getElementById('latency');
+const targetForm = document.getElementById('targetForm');
+const targetInput = document.getElementById('targetInput');
+const ctx = document.getElementById('latencyChart').getContext('2d');
+
+let currentTarget = '8.8.8.8';
+const labels = [];
+const dataPoints = [];
+
+const chart = new Chart(ctx, {
+  type: 'line',
+  data: {
+    labels: labels,
+    datasets: [{
+      label: 'Latency (ms)',
+      data: dataPoints,
+      borderColor: 'green',
+      borderWidth: 2,
+      fill: false,
+    }]
+  },
+  options: {
+    animation: false,
+    scales: { x: { display: false }, y: { beginAtZero: true, suggestedMax: 200 } }
+  }
+});
+
+targetForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+  currentTarget = targetInput.value.trim();
+  targetEl.textContent = currentTarget;
+  labels.length = 0;
+  dataPoints.length = 0;
+  chart.update();
+  targetInput.value = '';
+});
+
+async function fetchPing() {
+  try {
+    const res = await fetch(`/api/ping?target=${currentTarget}`);
+    const data = await res.json();
+
+    const time = new Date(data.time).toLocaleTimeString();
+    labels.push(time);
+    dataPoints.push(data.latency || 0);
+
+    if (labels.length > 20) {
+      labels.shift();
+      dataPoints.shift();
+    }
+
+    chart.update();
+    statusEl.textContent = data.status === 'online' ? '🟢 Online' : '🔴 Offline';
+    latencyEl.textContent = data.latency !== null ? `${data.latency} ms` : 'N/A';
+  } catch {
+    statusEl.textContent = '🔴 Offline';
+    latencyEl.textContent = 'N/A';
+  }
+}
+
+setInterval(fetchPing, 3000);
+fetchPing();

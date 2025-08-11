@@ -1,0 +1,7 @@
+{
+  "name": "network-monitor",
+  "version": "1.0.0",
+  "dependencies": {
+    "ping": "^0.4.1"
+  }
+}
